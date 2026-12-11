@@ -16,7 +16,7 @@ Il flusso completo:
 
 | Tema | Scelta | Motivo |
 |---|---|---|
-| Modello | Ministral 8B in locale (target). Al momento risponde Qwen3.5 9B | Richiesta dell'utente. Il server di test è già pronto e il modello si cambia da `LLM_MODEL` |
+| Modello | Ministral 3 8B Instruct (2512, Q4_K_M) in locale | Richiesta dell'utente. Il modello si sceglie solo da `LLM_MODEL` nel file `.env` (id come in `/v1/models`), senza valori di riserva nel codice |
 | Server | Server OpenAI-compatibile su `http://localhost:8080/v1` (llama.cpp) | Il server esiste già e risponde a `/v1/models` e `/v1/chat/completions` |
 | Output strutturato | `response_format` con `json_schema`, `strict: true` | Garantisce un JSON valido senza parsing fragile |
 | Reasoning | Disattivato: `enable_thinking: false`, `reasoning_effort: "none"` | Richiesta dell'utente: niente ragionamento, più rapidità |
@@ -51,7 +51,7 @@ Il flusso completo:
 - [x] `mail_listener.py`: connessione IMAP (login con password), ricerca delle email senza etichetta, lettura con `BODY.PEEK[]`, etichetta dopo l'elaborazione. Testato con un server IMAP finto, non ancora su una casella reale.
 - [x] Modalità `--once` in `main.py`.
 - [ ] Autenticazione della casella (password app o OAuth2).
-- [ ] Ministral 8B caricato sul server (ora risponde Qwen3.5 9B).
+- [x] Ministral 8B caricato sul server e impostato in `.env`. Testato su 3 email di esempio: categorie corrette, circa 11-17 secondi per email.
 - [ ] OCR per PDF scansionati (opzionale).
 
 ## Da decidere
@@ -73,3 +73,5 @@ Il flusso completo:
 - Intervallo di polling portato da 5 minuti a 60 secondi (default in `config.py` e `.env.example`).
 - Definito il modello di stato: nessuna perdita, casella non modificata, coda persistente in SQLite con tentativi limitati. Creato `store.py` e testato.
 - Rimosso SQLite (`store.py`). Lo stato delle email è ora un'etichetta nella casella (`Catalogata` / `Catalogata-Errore`), le email restano non lette. Implementato il listener e la modalità `--once`.
+- `LLM_MODEL` reso obbligatorio e letto solo da `.env`. Creato `.env`.
+- Passati a Ministral 3 8B Instruct sul server locale. Test di classificazione riuscito.

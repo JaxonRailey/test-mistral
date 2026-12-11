@@ -1,0 +1,137 @@
+# Catalogazione email con modello locale
+
+Comandi utili. Tutti vanno lanciati in PowerShell dalla cartella `python`:
+
+```powershell
+cd C:\Users\JaxonRailey\Desktop\test-mistral\python
+```
+
+Per le scelte tecniche e lo storico del progetto vedi [PROJECT.md](PROJECT.md).
+
+## 1. Installazione
+
+Serve Python 3.10 o successivo.
+
+```powershell
+python --version
+```
+
+Installa le librerie:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Controlla che siano installate:
+
+```powershell
+python -m pip show python-dotenv pymupdf4llm python-docx openpyxl
+```
+
+## 2. Configurazione (`.env`)
+
+Se il file `.env` non c'è, crealo dall'esempio e poi compilalo:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```powershell
+notepad .env
+```
+
+Valori principali:
+
+| Variabile | Cosa contiene |
+|---|---|
+| `IMAP_HOST`, `IMAP_PORT` | Server della posta (Gmail: `imap.gmail.com`, `993`) |
+| `MAIL_USER`, `MAIL_PASSWORD` | Indirizzo e password (Gmail: password per le app) |
+| `MAIL_FOLDER` | Cartella da leggere, di solito `INBOX` |
+| `MAIL_LABEL` | Etichetta messa sulle email elaborate (default `Catalogata`) |
+| `MAIL_ERROR_LABEL` | Etichetta per le email fallite dopo `MAX_ATTEMPTS` tentativi |
+| `PROCESS_SINCE` | Elabora solo le email arrivate da questa data (`AAAA-MM-GG`) |
+| `LLM_BASE_URL` | Indirizzo del server del modello |
+| `LLM_MODEL` | **Obbligatorio.** Id del modello, come lo restituisce il server (vedi sotto) |
+| `ATTACHMENT_MAX_CHARS` | Caratteri massimi di testo degli allegati inviati al modello |
+
+Il file `.env` contiene password: non va mai condiviso né messo su git.
+
+## 3. Server del modello
+
+Controlla che il server risponda e leggi l'id del modello caricato:
+
+```powershell
+(Invoke-RestMethod http://localhost:8080/v1/models).data.id
+```
+
+Copia il risultato in `LLM_MODEL` nel `.env`, tra apici singoli:
+
+```
+LLM_MODEL='C:\percorso\del\modello.gguf'
+```
+
+Ogni volta che cambi modello sul server, ripeti questo passaggio.
+
+Controlla quale modello legge il programma:
+
+```powershell
+python -c "from config import settings; print(settings.llm_model)"
+```
+
+## 4. Test
+
+Se nel terminale le lettere accentate escono rovinate, lancia prima:
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+```
+
+### Classificazione di un testo
+
+```powershell
+python -c "from classifier import classify_email; print(classify_email('Oggetto: Fattura errata. La fattura 123 ha un importo sbagliato, potete correggerla?'))"
+```
+
+Risponde dopo qualche secondo con categoria, priorità, riassunto e se serve una risposta.
+
+### Conversione degli allegati
+
+Il risultato viene salvato accanto al file originale. Con `-o cartella` si sceglie un'altra cartella. Al posto di un file si può indicare una cartella intera.
+
+```powershell
+python converters\pdf_to_md.py C:\percorso\allegato.pdf
+```
+
+```powershell
+python converters\word_to_md.py C:\percorso\documento.docx
+```
+
+```powershell
+python converters\excel_to_csv.py C:\percorso\foglio.xlsx
+```
+
+### Pagina di test
+
+Apre la pagina per classificare un testo a mano dal browser:
+
+```powershell
+Start-Process ..\index.html
+```
+
+## 5. Esecuzione
+
+> Stato attuale: `process_email` in `pipeline.py` non è ancora implementata e la casella non è configurata, quindi questi comandi non completano ancora il flusso.
+
+Un solo controllo della casella, poi termina:
+
+```powershell
+python main.py --once
+```
+
+Ascolto continuo (controllo ogni `POLL_INTERVAL_SECONDS` secondi, fermare con `Ctrl+C`):
+
+```powershell
+python main.py
+```
+
+Le email elaborate ricevono l'etichetta `Catalogata` e restano non lette. Per rielaborare un'email basta togliere l'etichetta dalla casella.
