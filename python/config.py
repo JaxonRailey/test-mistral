@@ -32,6 +32,10 @@ class Settings:
     mail_label: str = os.getenv("MAIL_LABEL", "Catalogata")
     mail_error_label: str = os.getenv("MAIL_ERROR_LABEL", "Catalogata-Errore")
     max_attempts: int = int(os.getenv("MAX_ATTEMPTS", "3"))
+    # Etichetta con la categoria (assistenza, supporto, ...) su ogni email catalogata
+    category_labels: bool = os.getenv("CATEGORY_LABELS", "true").strip().lower() in ("1", "true", "si", "sì", "yes")
+    # Prefisso facoltativo, es. "Catalogata/" crea in Gmail le etichette annidate Catalogata/assistenza
+    category_label_prefix: str = os.getenv("CATEGORY_LABEL_PREFIX", "")
     # Solo le email arrivate da questa data (AAAA-MM-GG). Vuoto = tutta la cartella
     process_since: date | None = _date_or_none(os.getenv("PROCESS_SINCE", ""))
 

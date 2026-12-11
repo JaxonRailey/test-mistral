@@ -27,6 +27,7 @@ Il flusso completo:
 | Ascolto posta | Polling IMAP ogni 60 s (configurabile con `POLL_INTERVAL_SECONDS`) |
 | Stato delle email | Nessun database. Lo stato è un'etichetta nella casella: `MAIL_LABEL` (default `Catalogata`) dopo l'elaborazione riuscita, `MAIL_ERROR_LABEL` (default `Catalogata-Errore`) dopo `MAX_ATTEMPTS` fallimenti. Si cercano solo le email senza nessuna delle due | Richiesta dell'utente: niente SQLite, le email elaborate si riconoscono dall'etichetta |
 | Meccanismo dell'etichetta | Gmail: etichetta vera (`X-GM-LABELS`). Altri server: keyword IMAP, se `PERMANENTFLAGS` contiene `\*`. Altrimenti errore esplicito | Il provider non è ancora deciso: la scelta avviene a runtime |
+| Etichetta di categoria | Oltre a `Catalogata`, ogni email riceve l'etichetta della categoria (`assistenza`, `supporto`, `tecnico`, `amministrativo`, `altro`), con prefisso facoltativo `CATEGORY_LABEL_PREFIX`. Disattivabile con `CATEGORY_LABELS=false` | Richiesta dell'utente: vedere la categoria direttamente nella casella |
 | Flag sulla casella | Non si usa `\Seen` e non si spostano le email. La lettura avviene con `BODY.PEEK[]`. L'unica modifica è l'etichetta | Richiesta dell'utente: le email non devono risultare lette |
 | Finestra di lettura | `PROCESS_SINCE` (data): si leggono solo le email arrivate da quel giorno | Senza database, il primo avvio elaborerebbe tutta la casella |
 | Coda | Un solo worker, elaborazione sequenziale. L'etichetta si aggiunge solo dopo l'elaborazione riuscita (almeno una volta: un'interruzione tra CSV ed etichetta può duplicare una riga) | Il server locale regge una richiesta alla volta. Nulla si perde |
@@ -80,3 +81,4 @@ Il flusso completo:
 - Aggiunto il supporto alla porta 143 con STARTTLS (`IMAP_SECURITY`). La password non viene mai inviata in chiaro.
 - Implementata `process_email`: allegati salvati e convertiti, classificazione, riga in `data/classificazioni.csv`. Se il server del modello è spento le email restano in attesa senza consumare tentativi. Aggiunto `BODY_MAX_CHARS`.
 - Aggiunti messaggi di stato sulla console (`console.py`): impostazioni all'avvio, controllo e caricamento del modello, controllo della casella, avanzamento e risultato per ogni email. `Ctrl+C` chiude senza errori.
+- Aggiunta l'etichetta della categoria su ogni email catalogata (`CATEGORY_LABELS`, `CATEGORY_LABEL_PREFIX`).

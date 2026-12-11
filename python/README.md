@@ -50,6 +50,8 @@ Valori principali:
 | `MAIL_FOLDER` | Cartella da leggere, di solito `INBOX` |
 | `MAIL_LABEL` | Etichetta messa sulle email elaborate (default `Catalogata`) |
 | `MAIL_ERROR_LABEL` | Etichetta per le email fallite dopo `MAX_ATTEMPTS` tentativi |
+| `CATEGORY_LABELS` | `true` (default): ogni email riceve anche l'etichetta della sua categoria, ad esempio `assistenza` o `altro`. `false` per disattivarla |
+| `CATEGORY_LABEL_PREFIX` | Prefisso facoltativo delle etichette di categoria. Con `Catalogata/` Gmail le mostra annidate sotto `Catalogata` |
 | `PROCESS_SINCE` | Elabora solo le email arrivate da questa data (`AAAA-MM-GG`) |
 | `LLM_BASE_URL` | Indirizzo del server del modello |
 | `LLM_MODEL` | **Obbligatorio.** Id del modello, come lo restituisce il server (vedi sotto) |
@@ -153,7 +155,7 @@ All'avvio il programma mostra le impostazioni, controlla il server del modello e
 [11:07:21]   Classificazione in corso...
 [11:07:35]   Catalogata in 14.4 s: tecnico, priorità alta, risposta sì
 [11:07:35]   Riassunto: Errore 500 al gestionale da stamattina, blocco operativo urgente da risolvere.
-[11:07:35] Etichetta Catalogata aggiunta
+[11:07:35] Etichette aggiunte: tecnico, Catalogata
 [11:07:35] Prossimo controllo tra 60 s
 ```
 

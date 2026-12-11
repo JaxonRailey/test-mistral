@@ -19,7 +19,7 @@ def pdf_to_markdown(pdf_path: Path) -> str:
     try:
         import pymupdf4llm
     except ImportError:
-        sys.exit("Libreria mancante: pip install pymupdf4llm")
+        raise ImportError("Libreria mancante: python -m pip install pymupdf4llm") from None
 
     return pymupdf4llm.to_markdown(str(pdf_path))
 

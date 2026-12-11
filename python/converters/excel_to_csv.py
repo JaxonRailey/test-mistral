@@ -31,7 +31,7 @@ def excel_to_csvs(xlsx_path: Path, out_dir: Path) -> list[Path]:
     try:
         from openpyxl import load_workbook
     except ImportError:
-        sys.exit("Libreria mancante: pip install openpyxl")
+        raise ImportError("Libreria mancante: python -m pip install openpyxl") from None
 
     wb = load_workbook(xlsx_path, read_only=True, data_only=True)
     written = []

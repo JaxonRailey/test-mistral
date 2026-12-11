@@ -21,6 +21,7 @@ import re
 import time
 from email import policy
 
+from classifier import EMAIL_SCHEMA
 from config import Settings, settings as default_settings
 from console import log
 from pipeline import IncomingEmail, ModelUnavailable
@@ -39,6 +40,13 @@ class LabelSetupError(Exception):
     """Configurazione dell'etichetta impossibile: errore permanente, il listener si ferma."""
 
 
+CATEGORIES = EMAIL_SCHEMA["properties"]["categoria"]["enum"]
+
+
+def category_label(category: str, cfg: Settings) -> str:
+    return f"{cfg.category_label_prefix}{category}"
+
+
 class Labeler:
     """Cerca le email senza etichetta e applica l'etichetta, con Gmail o con keyword IMAP."""
 
@@ -47,7 +55,10 @@ class Labeler:
         self.cfg = cfg
         self.gmail = "X-GM-EXT-1" in conn.capabilities
         if not self.gmail:
-            for name in (cfg.mail_label, cfg.mail_error_label):
+            names = [cfg.mail_label, cfg.mail_error_label]
+            if cfg.category_labels:
+                names += [category_label(c, cfg) for c in CATEGORIES]
+            for name in names:
                 if not name or _KEYWORD_FORBIDDEN.search(name):
                     raise LabelSetupError(f"Etichetta non valida come keyword IMAP: {name!r} (niente spazi o simboli)")
             permanent = _permanent_flags(conn)
@@ -161,7 +172,7 @@ def process_pending(handler, cfg: Settings = default_settings) -> int:
             try:
                 mail = fetch_message(conn, uid)
                 log(f"[{i}/{len(uids)}] \"{mail.subject}\" da {mail.sender}")
-                handler(mail)
+                result = handler(mail)
             except NotImplementedError:
                 raise  # pipeline non ancora implementata: non è un errore dell'email
             except ModelUnavailable as exc:
@@ -176,8 +187,16 @@ def process_pending(handler, cfg: Settings = default_settings) -> int:
                     log(f"Tentativi esauriti: etichetta {cfg.mail_error_label} aggiunta")
                     _attempts.pop(uid, None)
                 continue
-            labeler.add(uid, cfg.mail_label)  # solo dopo che handler è andato a buon fine
-            log(f"Etichetta {cfg.mail_label} aggiunta")
+            # Etichette solo dopo che handler è andato a buon fine; Catalogata per ultima,
+            # così se il processo si interrompe prima l'email viene semplicemente rielaborata.
+            labels = []
+            category = result.get("categoria") if isinstance(result, dict) else None
+            if cfg.category_labels and category:
+                labels.append(category_label(category, cfg))
+            labels.append(cfg.mail_label)
+            for name in labels:
+                labeler.add(uid, name)
+            log(f"Etichette aggiunte: {', '.join(labels)}")
             _attempts.pop(uid, None)
             done += 1
     finally:

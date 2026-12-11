@@ -68,7 +68,7 @@ def docx_to_markdown(docx_path: Path) -> str:
     try:
         from docx import Document
     except ImportError:
-        sys.exit("Libreria mancante: pip install python-docx")
+        raise ImportError("Libreria mancante: python -m pip install python-docx") from None
 
     doc = Document(str(docx_path))
     parts = []
