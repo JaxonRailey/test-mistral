@@ -32,7 +32,9 @@ Il flusso completo:
 | Coda | Un solo worker, elaborazione sequenziale. L'etichetta si aggiunge solo dopo l'elaborazione riuscita (almeno una volta: un'interruzione tra CSV ed etichetta può duplicare una riga) | Il server locale regge una richiesta alla volta. Nulla si perde |
 | Tentativi | Massimo `MAX_ATTEMPTS` (default 3) per email, contati in memoria. Dopo, etichetta di errore | Un errore temporaneo del modello non fa perdere l'email, e un'email difettosa non viene ritentata all'infinito |
 | Credenziali | File `.env` escluso da git (`.gitignore`) | Nessuna password nel codice |
-| Contesto del modello | Testo degli allegati troncato a `ATTACHMENT_MAX_CHARS` (default 4000) | Il server attuale ha un contesto di 2048 token |
+| Contesto del modello | Corpo troncato a `BODY_MAX_CHARS` (default 1500), allegati a `ATTACHMENT_MAX_CHARS` in totale per email (default 4000) | Il server ha un contesto di 2048 token. Misurato: 7000 caratteri di input occupano circa 1920 token con il prompt di sistema |
+| Output | `data/classificazioni.csv` (separatore `;`, UTF-8 con BOM per Excel), allegati in `data/allegati/<uid>_<oggetto>/` | Si apre direttamente con Excel |
+| Server del modello spento | Il giro si interrompe senza contare tentativi | Un'interruzione del server non deve far finire le email in errore |
 
 ## Vincoli noti
 
@@ -47,7 +49,7 @@ Il flusso completo:
 - [x] Convertitori: `converters/pdf_to_md.py`, `converters/word_to_md.py`, `converters/excel_to_csv.py`. Testati su file di esempio.
 - [x] Scaffolding Python: `config.py`, `classifier.py`, `main.py`, `requirements.txt`, `.env.example`, `.gitignore`.
 - [x] `classifier.py`: chiamata al modello con schema e parametri di disattivazione del reasoning. Da verificare in esecuzione.
-- [ ] `pipeline.py`: salvataggio allegati, conversione, troncamento, classificazione, scrittura CSV. Da implementare.
+- [x] `pipeline.py`: salvataggio allegati, conversione, troncamento, classificazione, scrittura CSV. Testato su un'email di prova con allegati Word ed Excel.
 - [x] `mail_listener.py`: connessione IMAP (login con password), ricerca delle email senza etichetta, lettura con `BODY.PEEK[]`, etichetta dopo l'elaborazione. Testato con un server IMAP finto, non ancora su una casella reale.
 - [x] Modalità `--once` in `main.py`.
 - [ ] Autenticazione della casella (password app o OAuth2).
@@ -76,3 +78,4 @@ Il flusso completo:
 - `LLM_MODEL` reso obbligatorio e letto solo da `.env`. Creato `.env`.
 - Passati a Ministral 3 8B Instruct sul server locale. Test di classificazione riuscito.
 - Aggiunto il supporto alla porta 143 con STARTTLS (`IMAP_SECURITY`). La password non viene mai inviata in chiaro.
+- Implementata `process_email`: allegati salvati e convertiti, classificazione, riga in `data/classificazioni.csv`. Se il server del modello è spento le email restano in attesa senza consumare tentativi. Aggiunto `BODY_MAX_CHARS`.

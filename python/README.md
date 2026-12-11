@@ -53,7 +53,8 @@ Valori principali:
 | `PROCESS_SINCE` | Elabora solo le email arrivate da questa data (`AAAA-MM-GG`) |
 | `LLM_BASE_URL` | Indirizzo del server del modello |
 | `LLM_MODEL` | **Obbligatorio.** Id del modello, come lo restituisce il server (vedi sotto) |
-| `ATTACHMENT_MAX_CHARS` | Caratteri massimi di testo degli allegati inviati al modello |
+| `BODY_MAX_CHARS` | Caratteri massimi del corpo dell'email inviati al modello (default 1500) |
+| `ATTACHMENT_MAX_CHARS` | Caratteri massimi di testo degli allegati inviati al modello, in totale per email (default 4000) |
 
 Il file `.env` contiene password: non va mai condiviso né messo su git.
 
@@ -121,8 +122,6 @@ Start-Process ..\index.html
 
 ## 5. Esecuzione
 
-> Stato attuale: `process_email` in `pipeline.py` non è ancora implementata e la casella non è configurata, quindi questi comandi non completano ancora il flusso.
-
 Un solo controllo della casella, poi termina:
 
 ```powershell
@@ -136,6 +135,19 @@ python main.py
 ```
 
 Le email elaborate ricevono l'etichetta `Catalogata` e restano non lette. Per rielaborare un'email basta togliere l'etichetta dalla casella.
+
+### Risultati
+
+- `data\classificazioni.csv`: una riga per email (data, mittente, oggetto, allegati, categoria, priorità, riassunto, se serve risposta). Separatore `;`, si apre direttamente con Excel.
+- `data\allegati\`: gli allegati salvati, una cartella per email.
+
+Aprire il CSV:
+
+```powershell
+Start-Process data\classificazioni.csv
+```
+
+Allegati convertiti in testo: PDF, Word (`.docx`), Excel (`.xlsx`, `.xlsm`), `.txt`, `.csv`, `.md`. Gli altri formati vengono salvati ma non letti dal modello.
 
 ## 6. Esecuzione continua (sempre attivo)
 
@@ -190,5 +202,5 @@ Get-Content data\listener.log -Tail 50 -Wait
 ### Da sapere
 
 - Il PC deve restare acceso e non andare in sospensione (Impostazioni > Sistema > Alimentazione).
-- Anche il server del modello deve essere avviato. Se è spento, le email falliscono e dopo `MAX_ATTEMPTS` tentativi ricevono `Catalogata-Errore`.
+- Anche il server del modello deve essere avviato. Se è spento, il giro si interrompe e le email restano in attesa senza consumare tentativi: vengono elaborate quando il server torna attivo.
 - Dopo ogni modifica al `.env` o al codice, ferma e riavvia l'attività.
