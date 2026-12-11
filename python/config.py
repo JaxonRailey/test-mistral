@@ -41,6 +41,9 @@ class Settings:
     llm_model: str = os.getenv("LLM_MODEL", "").strip()
     llm_api_key: str = os.getenv("LLM_API_KEY", "")
     llm_timeout_seconds: int = int(os.getenv("LLM_TIMEOUT_SECONDS", "120"))
+    # Limiti del testo inviato al modello (il contesto del server è limitato)
+    body_max_chars: int = int(os.getenv("BODY_MAX_CHARS", "1500"))
+    # Totale per tutti gli allegati di una email
     attachment_max_chars: int = int(os.getenv("ATTACHMENT_MAX_CHARS", "4000"))
 
     # Output

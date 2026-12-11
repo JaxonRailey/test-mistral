@@ -22,7 +22,7 @@ import time
 from email import policy
 
 from config import Settings, settings as default_settings
-from pipeline import IncomingEmail
+from pipeline import IncomingEmail, ModelUnavailable
 
 # Caratteri non ammessi in una keyword IMAP (atom-specials di RFC 3501, più resp-specials)
 _KEYWORD_FORBIDDEN = re.compile(r'[\s(){%*"\\\]\x00-\x1f\x7f]')
@@ -155,6 +155,10 @@ def process_pending(handler, cfg: Settings = default_settings) -> int:
                 handler(fetch_message(conn, uid))
             except NotImplementedError:
                 raise  # pipeline non ancora implementata: non è un errore dell'email
+            except ModelUnavailable as exc:
+                # Server del modello spento: si interrompe il giro senza contare tentativi, si riprova dopo.
+                print(f"[listener] server del modello non raggiungibile, riprovo al prossimo giro: {exc}")
+                break
             except Exception as exc:
                 _attempts[uid] = _attempts.get(uid, 0) + 1
                 print(f"[listener] email {uid}: tentativo {_attempts[uid]}/{cfg.max_attempts} fallito: {exc}")
