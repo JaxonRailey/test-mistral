@@ -1,0 +1,4 @@
+python-dotenv
+pymupdf4llm
+python-docx
+openpyxl

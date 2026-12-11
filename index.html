@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catalogazione email - Ministral 8B</title>
+  <style>
+    :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7280; --border:#dde1e7; --accent:#2563eb; --danger:#dc2626; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:18px 24px; background:var(--card); border-bottom:1px solid var(--border); }
+    header h1 { margin:0; font-size:20px; }
+    header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+    main { display:grid; grid-template-columns: 340px 1fr; gap:16px; padding:16px 24px; align-items:start; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+    .card h2 { font-size:15px; margin:0 0 12px; }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+    input, textarea, select { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font:inherit; font-size:14px; background:#fff; }
+    textarea { min-height:90px; resize:vertical; }
+    button { padding:8px 14px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-size:14px; cursor:pointer; margin-top:10px; }
+    button.secondary { background:#e5e7eb; color:var(--text); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; }
+    .row > * { flex:1; }
+    #status { margin-top:10px; font-size:13px; color:var(--muted); min-height:18px; white-space:pre-wrap; }
+    #status.err { color:var(--danger); }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; background:#e5e7eb; }
+    .cat-assistenza { background:#dbeafe; } .cat-supporto { background:#dcfce7; } .cat-tecnico { background:#fef9c3; }
+    .cat-amministrativo { background:#f3e8ff; } .cat-altro { background:#e5e7eb; }
+    .prio-alta { background:#fee2e2; color:#991b1b; } .prio-media { background:#ffedd5; } .prio-bassa { background:#e0f2fe; }
+    .muted { color:var(--muted); font-size:12px; }
+    .toolbar { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; }
+    .toolbar .btns { display:flex; gap:8px; flex-wrap:wrap; }
+    .toolbar button { margin-top:0; }
+    .err-text { color:var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Catalogazione email con Ministral 8B</h1>
+    <p>Categorie: assistenza, supporto, tecnico, amministrativo (+ altro). Output vincolato da JSON Schema (Structured Outputs).</p>
+  </header>
+
+  <main>
+    <section>
+      <div class="card">
+        <h2>Connessione</h2>
+        <label for="baseUrl">baseURL</label>
+        <input id="baseUrl" value="http://localhost:8080/v1" />
+        <label for="model">Nome modello</label>
+        <select id="model"></select>
+        <div class="muted">Modelli caricati dal server. Premi "Testa connessione" per aggiornare la lista.</div>
+        <label for="apiKey">API key (opzionale)</label>
+        <input id="apiKey" type="password" placeholder="lascia vuoto per server locali" />
+        <div class="row">
+          <button id="btnTest" class="secondary">Testa connessione</button>
+        </div>
+        <div id="status"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>Nuova email</h2>
+        <label for="from">Mittente</label>
+        <input id="from" placeholder="es. mario.rossi@azienda.it" />
+        <label for="subject">Oggetto</label>
+        <input id="subject" placeholder="es. Problema con la fattura" />
+        <label for="body">Testo</label>
+        <textarea id="body" placeholder="Incolla il corpo dell'email..."></textarea>
+        <div class="row">
+          <button id="btnAdd">Aggiungi alla lista</button>
+          <button id="btnSample" class="secondary">Esempi</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin:0">Email (<span id="count">0</span>)</h2>
+        <div class="btns">
+          <button id="btnRun">Cataloga tutte</button>
+          <button id="btnCsv" class="secondary">Esporta CSV</button>
+          <button id="btnClear" class="secondary">Svuota</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Mittente / Oggetto</th>
+              <th>Categoria</th>
+              <th>Priorità</th>
+              <th>Riassunto</th>
+              <th>Risposta?</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
