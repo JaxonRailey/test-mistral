@@ -79,3 +79,4 @@ Il flusso completo:
 - Passati a Ministral 3 8B Instruct sul server locale. Test di classificazione riuscito.
 - Aggiunto il supporto alla porta 143 con STARTTLS (`IMAP_SECURITY`). La password non viene mai inviata in chiaro.
 - Implementata `process_email`: allegati salvati e convertiti, classificazione, riga in `data/classificazioni.csv`. Se il server del modello è spento le email restano in attesa senza consumare tentativi. Aggiunto `BODY_MAX_CHARS`.
+- Aggiunti messaggi di stato sulla console (`console.py`): impostazioni all'avvio, controllo e caricamento del modello, controllo della casella, avanzamento e risultato per ogni email. `Ctrl+C` chiude senza errori.

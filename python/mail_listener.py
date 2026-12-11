@@ -22,6 +22,7 @@ import time
 from email import policy
 
 from config import Settings, settings as default_settings
+from console import log
 from pipeline import IncomingEmail, ModelUnavailable
 
 # Caratteri non ammessi in una keyword IMAP (atom-specials di RFC 3501, più resp-specials)
@@ -146,27 +147,37 @@ def fetch_message(conn: imaplib.IMAP4, uid: str) -> IncomingEmail:
 
 def process_pending(handler, cfg: Settings = default_settings) -> int:
     """Un giro completo: elabora le email senza etichetta. Ritorna quante sono state etichettate."""
+    log(f"Controllo della casella {cfg.mail_folder}...")
     conn = connect(cfg)
     done = 0
     try:
         labeler = Labeler(conn, cfg)
-        for uid in labeler.search_unlabeled():
+        uids = labeler.search_unlabeled()
+        if not uids:
+            log("Nessuna email nuova.")
+        else:
+            log(f"Email da catalogare: {len(uids)}")
+        for i, uid in enumerate(uids, 1):
             try:
-                handler(fetch_message(conn, uid))
+                mail = fetch_message(conn, uid)
+                log(f"[{i}/{len(uids)}] \"{mail.subject}\" da {mail.sender}")
+                handler(mail)
             except NotImplementedError:
                 raise  # pipeline non ancora implementata: non è un errore dell'email
             except ModelUnavailable as exc:
                 # Server del modello spento: si interrompe il giro senza contare tentativi, si riprova dopo.
-                print(f"[listener] server del modello non raggiungibile, riprovo al prossimo giro: {exc}")
+                log(f"Server del modello non raggiungibile, riprovo al prossimo controllo: {exc}")
                 break
             except Exception as exc:
                 _attempts[uid] = _attempts.get(uid, 0) + 1
-                print(f"[listener] email {uid}: tentativo {_attempts[uid]}/{cfg.max_attempts} fallito: {exc}")
+                log(f"Errore, tentativo {_attempts[uid]}/{cfg.max_attempts} fallito: {exc}")
                 if _attempts[uid] >= cfg.max_attempts:
                     labeler.add(uid, cfg.mail_error_label)
+                    log(f"Tentativi esauriti: etichetta {cfg.mail_error_label} aggiunta")
                     _attempts.pop(uid, None)
                 continue
             labeler.add(uid, cfg.mail_label)  # solo dopo che handler è andato a buon fine
+            log(f"Etichetta {cfg.mail_label} aggiunta")
             _attempts.pop(uid, None)
             done += 1
     finally:
@@ -185,5 +196,6 @@ def run_forever(handler, cfg: Settings = default_settings) -> None:
         except (NotImplementedError, LabelSetupError):
             raise
         except Exception as exc:  # errori di rete o IMAP: si riprova al giro successivo
-            print(f"[listener] errore: {exc}")
+            log(f"Errore: {exc}")
+        log(f"Prossimo controllo tra {cfg.poll_interval_seconds} s")
         time.sleep(cfg.poll_interval_seconds)

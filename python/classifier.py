@@ -68,3 +68,37 @@ def classify_email(user_content: str, cfg: Settings = default_settings) -> dict:
 
     content = data["choices"][0]["message"]["content"]
     return json.loads(content)
+
+
+def _headers(cfg: Settings) -> dict:
+    headers = {"Content-Type": "application/json"}
+    if cfg.llm_api_key:
+        headers["Authorization"] = f"Bearer {cfg.llm_api_key}"
+    return headers
+
+
+def list_models(cfg: Settings = default_settings) -> list[str]:
+    """Id dei modelli offerti dal server. Solleva un'eccezione se il server non risponde."""
+    req = urllib.request.Request(f"{cfg.llm_base_url}/models", headers=_headers(cfg))
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return [m.get("id", "") for m in data.get("data", [])]
+
+
+def warm_up(cfg: Settings = default_settings) -> None:
+    """Richiesta minima per far caricare il modello in memoria prima della prima email."""
+    body = {
+        "model": cfg.llm_model,
+        "max_tokens": 1,
+        "chat_template_kwargs": {"enable_thinking": False},
+        "reasoning_effort": "none",
+        "messages": [{"role": "user", "content": "ok"}],
+    }
+    req = urllib.request.Request(
+        f"{cfg.llm_base_url}/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers=_headers(cfg),
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=max(cfg.llm_timeout_seconds, 300)) as resp:
+        resp.read()

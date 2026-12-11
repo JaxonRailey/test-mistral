@@ -136,6 +136,29 @@ python main.py
 
 Le email elaborate ricevono l'etichetta `Catalogata` e restano non lette. Per rielaborare un'email basta togliere l'etichetta dalla casella.
 
+### Cosa compare sulla console
+
+All'avvio il programma mostra le impostazioni, controlla il server del modello e lo carica. Poi, per ogni email:
+
+```
+[11:07:02] Catalogazione email avviata
+[11:07:02] Casella:   ufficio@esempio.it su imap.esempio.it:993 (ssl), cartella INBOX
+[11:07:02] Modello:   Ministral-3-8B-Instruct-2512-Q4_K_M.gguf su http://localhost:8080/v1
+[11:07:02] Controllo del server del modello...
+[11:07:04] Modello in caricamento (la prima volta può richiedere qualche minuto)...
+[11:07:21] Modello pronto (17.1 s)
+[11:07:21] Controllo della casella INBOX...
+[11:07:21] Email da catalogare: 1
+[11:07:21] [1/1] "Il gestionale non si apre" da Mario Rossi <mario@cliente.it>
+[11:07:21]   Classificazione in corso...
+[11:07:35]   Catalogata in 14.4 s: tecnico, priorità alta, risposta sì
+[11:07:35]   Riassunto: Errore 500 al gestionale da stamattina, blocco operativo urgente da risolvere.
+[11:07:35] Etichetta Catalogata aggiunta
+[11:07:35] Prossimo controllo tra 60 s
+```
+
+Se il server del modello non risponde all'avvio, `main.py` riprova ogni `POLL_INTERVAL_SECONDS` secondi; `main.py --once` invece si ferma con un errore.
+
 ### Risultati
 
 - `data\classificazioni.csv`: una riga per email (data, mittente, oggetto, allegati, categoria, priorità, riassunto, se serve risposta). Separatore `;`, si apre direttamente con Excel.

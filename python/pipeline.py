@@ -6,12 +6,14 @@ import html
 import re
 import urllib.error
 from dataclasses import dataclass, field
+import time
 from datetime import datetime
 from email import policy
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from config import Settings, settings as default_settings
+from console import log
 
 CSV_NAME = "classificazioni.csv"
 CSV_FIELDS = [
@@ -138,9 +140,13 @@ def process_email(email_msg: IncomingEmail, cfg: Settings = default_settings) ->
         try:
             texts[path.name] = attachment_to_text(path, cfg.attachment_max_chars)
         except Exception as exc:  # un allegato rotto non blocca l'email
-            print(f"[pipeline] allegato {path.name} non convertito: {exc}")
+            log(f"  Allegato {path.name} non convertito: {exc}")
             texts[path.name] = ""
 
+    if texts:
+        log(f"  Allegati: {', '.join(texts)}")
+    log("  Classificazione in corso...")
+    start = time.monotonic()
     try:
         result = classify_email(build_user_content(email_msg, texts, cfg), cfg)
     except urllib.error.HTTPError:
@@ -162,5 +168,7 @@ def process_email(email_msg: IncomingEmail, cfg: Settings = default_settings) ->
         "richiede_risposta": "sì" if result["richiede_risposta"] else "no",
     }
     append_csv(row, cfg.output_dir / CSV_NAME)
-    print(f"[pipeline] {email_msg.uid} {result['categoria']}/{result['priorita']}: {email_msg.subject}")
+    log(f"  Catalogata in {time.monotonic() - start:.1f} s: {result['categoria']}, priorità {result['priorita']}, "
+        f"risposta {'sì' if result['richiede_risposta'] else 'no'}")
+    log(f"  Riassunto: {result['riassunto']}")
     return row
