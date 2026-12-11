@@ -135,3 +135,59 @@ python main.py
 ```
 
 Le email elaborate ricevono l'etichetta `Catalogata` e restano non lette. Per rielaborare un'email basta togliere l'etichetta dalla casella.
+
+## 6. Esecuzione continua (sempre attivo)
+
+`avvia.cmd` lancia `main.py` e, se si ferma per qualsiasi motivo, lo riavvia dopo 60 secondi. Tutto l'output finisce in `data\listener.log`.
+
+Avvio a mano (si apre una finestra, chiuderla ferma tutto):
+
+```powershell
+Start-Process .\avvia.cmd
+```
+
+### Avvio automatico all'accesso a Windows
+
+Registra un'attività pianificata che parte quando entri in Windows (da lanciare una volta sola, in PowerShell nella cartella `python`):
+
+```powershell
+$action = New-ScheduledTaskAction -Execute "$PWD\avvia.cmd" -WorkingDirectory "$PWD"; $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME; $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Register-ScheduledTask -TaskName "CatalogazioneEmail" -Action $action -Trigger $trigger -Settings $settings
+```
+
+Avviarla subito, senza aspettare il prossimo accesso:
+
+```powershell
+Start-ScheduledTask -TaskName "CatalogazioneEmail"
+```
+
+Controllarne lo stato:
+
+```powershell
+Get-ScheduledTask -TaskName "CatalogazioneEmail" | Select-Object TaskName, State
+```
+
+Fermarla:
+
+```powershell
+Stop-ScheduledTask -TaskName "CatalogazioneEmail"
+```
+
+Rimuoverla:
+
+```powershell
+Unregister-ScheduledTask -TaskName "CatalogazioneEmail" -Confirm:$false
+```
+
+### Log
+
+Ultime righe, aggiornate in tempo reale (`Ctrl+C` per uscire):
+
+```powershell
+Get-Content data\listener.log -Tail 50 -Wait
+```
+
+### Da sapere
+
+- Il PC deve restare acceso e non andare in sospensione (Impostazioni > Sistema > Alimentazione).
+- Anche il server del modello deve essere avviato. Se è spento, le email falliscono e dopo `MAX_ATTEMPTS` tentativi ricevono `Catalogata-Errore`.
+- Dopo ogni modifica al `.env` o al codice, ferma e riavvia l'attività.
