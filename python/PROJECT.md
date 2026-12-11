@@ -75,3 +75,4 @@ Il flusso completo:
 - Rimosso SQLite (`store.py`). Lo stato delle email è ora un'etichetta nella casella (`Catalogata` / `Catalogata-Errore`), le email restano non lette. Implementato il listener e la modalità `--once`.
 - `LLM_MODEL` reso obbligatorio e letto solo da `.env`. Creato `.env`.
 - Passati a Ministral 3 8B Instruct sul server locale. Test di classificazione riuscito.
+- Aggiunto il supporto alla porta 143 con STARTTLS (`IMAP_SECURITY`). La password non viene mai inviata in chiaro.

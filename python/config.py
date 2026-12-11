@@ -20,6 +20,9 @@ class Settings:
     # Casella di posta
     imap_host: str = os.getenv("IMAP_HOST", "")
     imap_port: int = int(os.getenv("IMAP_PORT", "993"))
+    # ssl = cifrato da subito (porta 993); starttls = in chiaro e poi cifrato (porta 143).
+    # Vuoto = scelto dalla porta: 993 -> ssl, altrimenti starttls
+    imap_security: str = os.getenv("IMAP_SECURITY", "").strip().lower()
     mail_user: str = os.getenv("MAIL_USER", "")
     mail_password: str = os.getenv("MAIL_PASSWORD", "")
     mail_folder: str = os.getenv("MAIL_FOLDER", "INBOX")

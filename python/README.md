@@ -45,6 +45,7 @@ Valori principali:
 | Variabile | Cosa contiene |
 |---|---|
 | `IMAP_HOST`, `IMAP_PORT` | Server della posta (Gmail: `imap.gmail.com`, `993`) |
+| `IMAP_SECURITY` | `ssl` per la porta 993, `starttls` (o `tls`, come lo chiamano le app di posta) per la porta 143. Vuoto = scelto in base alla porta |
 | `MAIL_USER`, `MAIL_PASSWORD` | Indirizzo e password (Gmail: password per le app) |
 | `MAIL_FOLDER` | Cartella da leggere, di solito `INBOX` |
 | `MAIL_LABEL` | Etichetta messa sulle email elaborate (default `Catalogata`) |

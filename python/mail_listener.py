@@ -104,7 +104,20 @@ def connect(cfg: Settings) -> imaplib.IMAP4:
 
     TODO: OAuth2 per Outlook/Hotmail. Per ora login con password (password per le app su Gmail).
     """
-    conn = imaplib.IMAP4_SSL(cfg.imap_host, cfg.imap_port)
+    security = cfg.imap_security or ("ssl" if cfg.imap_port == 993 else "starttls")
+    # Come le app di posta: "SSL/TLS" sulla 993 = ssl; "TLS" sulla 143 = starttls
+    security = {"ssl/tls": "ssl", "tls": "starttls"}.get(security, security)
+    if security == "ssl":
+        conn = imaplib.IMAP4_SSL(cfg.imap_host, cfg.imap_port)
+    elif security == "starttls":
+        # La password non viaggia mai in chiaro: se il server non offre STARTTLS ci si ferma qui.
+        conn = imaplib.IMAP4(cfg.imap_host, cfg.imap_port)
+        if "STARTTLS" not in conn.capabilities:
+            conn.shutdown()
+            raise LabelSetupError(f"{cfg.imap_host}:{cfg.imap_port} non supporta STARTTLS: usa la porta 993 (IMAP_SECURITY=ssl)")
+        conn.starttls()
+    else:
+        raise LabelSetupError(f"IMAP_SECURITY non valido: {security!r} (usa ssl, starttls o tls)")
     conn.login(cfg.mail_user, cfg.mail_password)
     # select() e non readonly=True: in sola lettura (EXAMINE) lo STORE dell'etichetta fallirebbe.
     typ, data = conn.select(_quote(cfg.mail_folder))
