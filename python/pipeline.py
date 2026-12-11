@@ -13,6 +13,8 @@ class IncomingEmail:
     sender: str
     subject: str
     body: str
+    message_id: str = ""
+    raw: bytes = b""  # messaggio completo, per estrarre gli allegati
     attachments: list[Path] = field(default_factory=list)
 
 

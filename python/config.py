@@ -2,12 +2,17 @@
 
 import os
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
+
+
+def _date_or_none(value: str) -> date | None:
+    return date.fromisoformat(value) if value.strip() else None
 
 
 @dataclass(frozen=True)
@@ -20,9 +25,17 @@ class Settings:
     mail_folder: str = os.getenv("MAIL_FOLDER", "INBOX")
     poll_interval_seconds: int = int(os.getenv("POLL_INTERVAL_SECONDS", "60"))
 
+    # Stato nella casella: etichetta sulle email elaborate (niente database)
+    mail_label: str = os.getenv("MAIL_LABEL", "Catalogata")
+    mail_error_label: str = os.getenv("MAIL_ERROR_LABEL", "Catalogata-Errore")
+    max_attempts: int = int(os.getenv("MAX_ATTEMPTS", "3"))
+    # Solo le email arrivate da questa data (AAAA-MM-GG). Vuoto = tutta la cartella
+    process_since: date | None = _date_or_none(os.getenv("PROCESS_SINCE", ""))
+
     # Modello (server OpenAI-compatibile)
     llm_base_url: str = os.getenv("LLM_BASE_URL", "http://localhost:8080/v1").rstrip("/")
-    llm_model: str = os.getenv("LLM_MODEL", "ministral-8b")
+    # Obbligatorio, solo da .env: id del modello come lo restituisce GET {LLM_BASE_URL}/models
+    llm_model: str = os.getenv("LLM_MODEL", "").strip()
     llm_api_key: str = os.getenv("LLM_API_KEY", "")
     llm_timeout_seconds: int = int(os.getenv("LLM_TIMEOUT_SECONDS", "120"))
     attachment_max_chars: int = int(os.getenv("ATTACHMENT_MAX_CHARS", "4000"))

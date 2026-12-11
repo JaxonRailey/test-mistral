@@ -25,10 +25,12 @@ Il flusso completo:
 | Conversione allegati | `pymupdf4llm` per PDF, `python-docx` per Word, `openpyxl` per Excel | Librerie leggere, senza servizi esterni |
 | Orchestrazione | Solo Python | Un solo linguaggio e nessuna dipendenza da n8n. n8n è stato valutato e non scelto |
 | Ascolto posta | Polling IMAP ogni 60 s (configurabile con `POLL_INTERVAL_SECONDS`) |
-| Stato delle email | Database SQLite locale (`data/state.sqlite3`): ogni email è `pending`, `done` o `error` | Nulla deve perdersi: lo stato sopravvive ai riavvii e non dipende dalla casella |
-| Flag sulla casella | Non si usa `\Seen` e non si spostano le email. La lettura avviene con `BODY.PEEK` | Richiesta dell'utente: le email non devono risultare lette |
-| Coda | Un solo worker, elaborazione sequenziale, chiave univoca per Message-ID (o `cartella:uidvalidity:uid` se manca) | Il server locale regge una richiesta alla volta. La chiave evita i duplicati |
-| Tentativi | Massimo 3 per email. Dopo, lo stato diventa `error` con l'ultimo errore | Un errore temporaneo del modello non fa perdere l'email | Più semplice e robusto di IDLE per la posta in arrivo |
+| Stato delle email | Nessun database. Lo stato è un'etichetta nella casella: `MAIL_LABEL` (default `Catalogata`) dopo l'elaborazione riuscita, `MAIL_ERROR_LABEL` (default `Catalogata-Errore`) dopo `MAX_ATTEMPTS` fallimenti. Si cercano solo le email senza nessuna delle due | Richiesta dell'utente: niente SQLite, le email elaborate si riconoscono dall'etichetta |
+| Meccanismo dell'etichetta | Gmail: etichetta vera (`X-GM-LABELS`). Altri server: keyword IMAP, se `PERMANENTFLAGS` contiene `\*`. Altrimenti errore esplicito | Il provider non è ancora deciso: la scelta avviene a runtime |
+| Flag sulla casella | Non si usa `\Seen` e non si spostano le email. La lettura avviene con `BODY.PEEK[]`. L'unica modifica è l'etichetta | Richiesta dell'utente: le email non devono risultare lette |
+| Finestra di lettura | `PROCESS_SINCE` (data): si leggono solo le email arrivate da quel giorno | Senza database, il primo avvio elaborerebbe tutta la casella |
+| Coda | Un solo worker, elaborazione sequenziale. L'etichetta si aggiunge solo dopo l'elaborazione riuscita (almeno una volta: un'interruzione tra CSV ed etichetta può duplicare una riga) | Il server locale regge una richiesta alla volta. Nulla si perde |
+| Tentativi | Massimo `MAX_ATTEMPTS` (default 3) per email, contati in memoria. Dopo, etichetta di errore | Un errore temporaneo del modello non fa perdere l'email, e un'email difettosa non viene ritentata all'infinito |
 | Credenziali | File `.env` escluso da git (`.gitignore`) | Nessuna password nel codice |
 | Contesto del modello | Testo degli allegati troncato a `ATTACHMENT_MAX_CHARS` (default 4000) | Il server attuale ha un contesto di 2048 token |
 
@@ -45,10 +47,9 @@ Il flusso completo:
 - [x] Convertitori: `converters/pdf_to_md.py`, `converters/word_to_md.py`, `converters/excel_to_csv.py`. Testati su file di esempio.
 - [x] Scaffolding Python: `config.py`, `classifier.py`, `main.py`, `requirements.txt`, `.env.example`, `.gitignore`.
 - [x] `classifier.py`: chiamata al modello con schema e parametri di disattivazione del reasoning. Da verificare in esecuzione.
-- [x] `store.py`: stato SQLite (`pending`/`done`/`error`), tentativi, meta per l'ultimo UID. Testato su database temporaneo.
 - [ ] `pipeline.py`: salvataggio allegati, conversione, troncamento, classificazione, scrittura CSV. Da implementare.
-- [ ] `mail_listener.py`: connessione IMAP e lettura email non lette. Da implementare. Dipende dal provider.
-- [ ] Modalità `--once` in `main.py`.
+- [x] `mail_listener.py`: connessione IMAP (login con password), ricerca delle email senza etichetta, lettura con `BODY.PEEK[]`, etichetta dopo l'elaborazione. Testato con un server IMAP finto, non ancora su una casella reale.
+- [x] Modalità `--once` in `main.py`.
 - [ ] Autenticazione della casella (password app o OAuth2).
 - [ ] Ministral 8B caricato sul server (ora risponde Qwen3.5 9B).
 - [ ] OCR per PDF scansionati (opzionale).
@@ -71,4 +72,4 @@ Il flusso completo:
 - Creata la cartella `python/` con lo scaffolding. I convertitori sono stati spostati in `python/converters/`.
 - Intervallo di polling portato da 5 minuti a 60 secondi (default in `config.py` e `.env.example`).
 - Definito il modello di stato: nessuna perdita, casella non modificata, coda persistente in SQLite con tentativi limitati. Creato `store.py` e testato.
-- Da fare sul listener: il polling deve leggere solo le email con UID maggiore dell'ultimo registrato (meta `last_uid:<cartella>:<uidvalidity>`), senza usare `UNSEEN`, perché le email non vengono marcate come lette.
+- Rimosso SQLite (`store.py`). Lo stato delle email è ora un'etichetta nella casella (`Catalogata` / `Catalogata-Errore`), le email restano non lette. Implementato il listener e la modalità `--once`.

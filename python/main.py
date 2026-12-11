@@ -8,7 +8,7 @@ Uso:
 import argparse
 
 from config import settings
-from mail_listener import run_forever
+from mail_listener import process_pending, run_forever
 from pipeline import process_email
 
 
@@ -18,8 +18,9 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.once:
-        # TODO: connect + fetch_unseen una volta sola
-        raise NotImplementedError("Modalità --once da implementare")
+        n = process_pending(process_email, settings)
+        print(f"Email elaborate: {n}")
+        return
 
     run_forever(process_email, settings)
 

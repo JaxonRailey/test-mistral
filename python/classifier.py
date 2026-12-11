@@ -35,6 +35,8 @@ Rispondi solo con il JSON richiesto."""
 
 def classify_email(user_content: str, cfg: Settings = default_settings) -> dict:
     """Restituisce un dict con categoria, priorita, riassunto, richiede_risposta."""
+    if not cfg.llm_model:
+        raise ValueError("LLM_MODEL non impostato: specifica il modello nel file .env")
     body = {
         "model": cfg.llm_model,
         "temperature": 0,
